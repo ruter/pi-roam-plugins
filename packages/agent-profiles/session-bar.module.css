@@ -1,0 +1,208 @@
+/* Coding owns the available width, including room for sharing and elevated access.
+ * Match the composer's hanging edge, and measure this slot, not the viewport. */
+.bar {
+	container-type: inline-size;
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.picker {
+	display: flex;
+	min-inline-size: 0;
+	max-inline-size: min(100%, 18rem);
+}
+
+.picker:empty {
+	display: none;
+}
+
+.picker:has(+ .summary) {
+	max-inline-size: min(48%, 18rem);
+}
+
+.bar .summary {
+	min-inline-size: 0;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.full > span {
+	display: flex;
+	min-inline-size: 0;
+	white-space: pre;
+}
+
+.summary[data-subagents-summary-state="resting"] .full,
+.name > span + span,
+.name > svg + span {
+	color: var(--semantic-color-text-secondary);
+}
+
+.compact {
+	display: none;
+	overflow: hidden;
+}
+
+@container (width < 24rem) {
+	.picker:not(:empty) + .summary .full {
+		display: none;
+	}
+
+	.picker:not(:empty) + .summary .compact {
+		display: inline;
+	}
+
+	.picker:has(+ .summary) {
+		max-inline-size: max(55%, 100% - 6rem);
+	}
+}
+
+@container (width < 10rem) {
+	.picker:not(:empty) + .summary .compact {
+		display: none;
+	}
+
+	.picker:has(+ .summary) {
+		max-inline-size: calc(100% - var(--semantic-dimension-size-x-large));
+	}
+}
+
+.popup {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: min(var(--available-width), max(17rem, var(--anchor-width)));
+	max-block-size: min(var(--available-height), calc(9 * var(--semantic-dimension-size-x-large)));
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+.list {
+	min-block-size: var(--semantic-dimension-size-x-large);
+	overflow: auto;
+	overscroll-behavior: contain;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.list:focus {
+	outline: none;
+}
+
+.list > * + * {
+	margin-block-start: var(--semantic-dimension-space-gap-small);
+}
+
+.heading,
+.fold,
+.row,
+.name,
+.time {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.heading,
+.fold,
+.time {
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
+.heading {
+	justify-content: space-between;
+	padding-inline-start: var(--semantic-dimension-space-padding-small);
+	min-block-size: var(--semantic-dimension-size-small);
+}
+
+.rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.fold,
+.open {
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding: var(--semantic-dimension-space-padding-small);
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	color: inherit;
+	background: transparent;
+	cursor: pointer;
+}
+
+.fold {
+	inline-size: 100%;
+}
+
+.fold:focus-visible,
+.open:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+}
+
+.fold:hover,
+.open:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.open {
+	flex: 1;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	text-align: start;
+	font: inherit;
+}
+
+.name > span:first-child {
+	color: var(--semantic-color-text-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.name svg,
+.fold svg {
+	flex: none;
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+}
+
+.fold[aria-expanded="true"] svg {
+	rotate: 90deg;
+}
+
+.failure {
+	color: var(--semantic-color-text-negative);
+}
+
+.open .failure {
+	grid-column: 1 / -1;
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.cut,
+.open .failure {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+@media (pointer: coarse) {
+	.open,
+	.fold,
+	.row > button {
+		min-block-size: var(--semantic-dimension-size-x-large);
+	}
+
+	.row > button:not(.open) {
+		min-inline-size: var(--semantic-dimension-size-x-large);
+	}
+}

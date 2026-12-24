@@ -1,0 +1,18 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ruter.agent-profiles",
+	"version": "0.1.0",
+	"title": "Agent Profiles",
+	"description": "Set role prompts, models, thinking levels and switching policies for conversations and subagents.",
+	"icon": "smart_toy",
+	"requires": [
+		"pi.harness",
+		"pi.providers",
+		"pi.sessions",
+		"pi.transcript",
+		"pi.subagents",
+		"pi.coding",
+		"pi.mentions",
+		"pi.commands"
+	]
+}

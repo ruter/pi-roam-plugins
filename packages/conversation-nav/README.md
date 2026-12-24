@@ -1,6 +1,13 @@
 # Conversation Navigation
 
+English | [简体中文](README.zh-CN.md)
+
 Conversation timeline navigation, full conversation search, synced bookmarks and search history, and composer shortcuts with a synced prompt stash for Pi Roam (`ruter.conversation-nav`).
+
+## Installation
+
+- **Git source (Recommended)**: In Pi Roam, open **Plugins → Add plugin**, enter `git:github.com/ruter/pi-roam-plugins@main`, and click **Look up**. Confirm the plugin is **Conversation Navigation** (`ruter.conversation-nav`), review the requested permissions, then install.
+- **Local development**: Add the absolute path of `packages/conversation-nav` as a local folder source instead.
 
 ## Features
 

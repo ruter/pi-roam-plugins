@@ -1,0 +1,25 @@
+.field {
+	inline-size: 100%;
+	min-inline-size: 0;
+}
+
+/* RowSheet owns scrolling on both desktop and phone. Keep Save reachable above its keyboard inset. */
+.footer {
+	position: sticky;
+	inset-block-end: 0;
+	z-index: 1;
+	padding-block: var(--semantic-dimension-space-padding-small);
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-primary);
+	background: var(--semantic-color-background-surface);
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.spacer {
+	flex: 1;
+}

@@ -1,0 +1,146 @@
+.trigger,
+.item,
+.link,
+.new,
+.confirm button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	color: var(--semantic-color-text-secondary);
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+	border-radius: var(--semantic-dimension-radius-small);
+	padding: 0.35rem 0.5rem;
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+}
+.trigger {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	background: var(--semantic-color-background-canvas);
+	padding-block: 0.16rem;
+}
+.trigger span {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.trigger svg,
+.popup svg {
+	flex: none;
+	inline-size: 1em;
+	block-size: 1em;
+}
+.trigger:hover,
+.item:not(:disabled):hover,
+.new:not(:disabled):hover,
+.link:hover,
+.confirm button:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+}
+.popup {
+	inline-size: min(24rem, var(--available-width), calc(100vw - 1.5rem));
+	max-block-size: min(32rem, 80dvh, var(--available-height));
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	overflow: auto;
+	font: var(--semantic-typography-ui-secondary);
+}
+.heading,
+.note,
+.error,
+.popup small {
+	display: block;
+	overflow-wrap: anywhere;
+	padding: 0.25rem 0.45rem;
+}
+.heading {
+	font: var(--semantic-typography-ui-label);
+}
+.list {
+	overflow: auto;
+	min-block-size: 5rem;
+}
+.search {
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary);
+	padding: 0.55rem;
+	color: inherit;
+	font: inherit;
+	border: 0;
+}
+.item {
+	flex: 1;
+	min-inline-size: 0;
+	justify-content: space-between;
+	color: var(--semantic-color-text-primary);
+	padding-block: 0.55rem;
+	overflow-wrap: anywhere;
+}
+.item small {
+	padding: 0.14rem 0 0;
+	font: var(--semantic-typography-ui-secondary);
+}
+.item[aria-pressed="true"] {
+	background: var(--semantic-color-background-fill-secondary);
+}
+.popup small,
+.note {
+	color: var(--semantic-color-text-secondary);
+}
+.row {
+	display: flex;
+	align-items: center;
+	gap: 0.2rem;
+}
+.confirm {
+	padding: 0.4rem;
+}
+.confirm button {
+	color: var(--semantic-color-text-primary);
+	background: var(--semantic-color-background-fill-secondary);
+	margin: 0.15rem;
+}
+.popup button:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+.error {
+	color: var(--semantic-color-text-negative);
+}
+@media (pointer: coarse) {
+	.new,
+	.item,
+	.link {
+		min-block-size: 2.5rem;
+	}
+}
+.item > span {
+	font-weight: 550;
+}
+.item small {
+	font-weight: 400;
+}
+.list > .item {
+	inline-size: 100%;
+}
+.list > .row + .row {
+	margin-block-start: 0.12rem;
+}
+.trigger span {
+	max-inline-size: 14rem;
+}
+@media (width < 40rem) {
+	.trigger span {
+		max-inline-size: 7rem;
+	}
+}
+
+/* Stay within the native footer line box rather than moving the model and thinking controls. */
+[data-composer-footer] .trigger {
+	padding-block: 0;
+	align-self: center;
+}
