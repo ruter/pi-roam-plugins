@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ruter.conversation-nav",
+	"version": "0.1.0",
+	"title": "Conversation Navigation",
+	"description": "Timeline navigation, conversation search, synced bookmarks and search history, and composer shortcuts with a synced prompt stash.",
+	"icon": "history",
+	"requires": ["pi.sessions", "pi.transcript", "pi.preferences"]
+}
