@@ -4,6 +4,11 @@
 
 Pi Roam 的会话时间线导航、会话搜索、同步书签与搜索历史，以及带服务端暂存草稿的输入框快捷键（`ruter.conversation-nav`）。
 
+## 安装
+
+- **Git 源（推荐）**：在 Pi Roam 中打开 **Plugins → Add plugin**，输入 `git:github.com/ruter/pi-roam-plugins@main` 并点击 **Look up**。确认插件为 **Conversation Navigation**（`ruter.conversation-nav`），查看请求的权限后安装。
+- **本地开发**：将 `packages/conversation-nav` 的绝对路径作为本地目录源添加。
+
 ## 功能
 
 - **时间线导航**：每轮用户消息一个刻度，随视口滑动的窗口（默认最少 10 / 最多 40，可配置 3–120），悬停/聚焦预览与窗口冻结，精确定位到已提交条目并短暂高亮两秒。

@@ -1,0 +1,78 @@
+.start,
+.heading {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+.start {
+	padding-block: var(--semantic-dimension-space-padding-medium);
+}
+.heading {
+	align-items: center;
+	text-align: center;
+}
+.where {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	inline-size: 100%;
+	min-inline-size: 0;
+	margin-block-start: var(--semantic-dimension-space-gap-large);
+}
+.where,
+.where .changeFolder,
+.where .joiner,
+.part [data-sessions-location-joiner] {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+.part {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+.word {
+	flex: none;
+	white-space: nowrap;
+}
+.part > :not(.word) {
+	min-inline-size: 0;
+}
+.part :is(.project, [data-sessions-location], [data-sessions-location-words]) {
+	padding-inline: var(--semantic-dimension-space-padding-xx-small);
+	font: inherit;
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+.part :is(.project, [data-sessions-location]) > :last-child {
+	color: var(--semantic-color-icon-secondary);
+}
+.part .project > [aria-hidden="true"],
+.where .changeFolder > [aria-hidden="true"] {
+	inline-size: 1.2em;
+	block-size: 1.2em;
+}
+.where .project {
+	min-inline-size: 0;
+	max-inline-size: min(16rem, 100%);
+	color: var(--semantic-color-text-primary);
+}
+.part .project [data-sessions-location-words] {
+	padding-inline: 0;
+	color: inherit;
+}
+.label {
+	min-inline-size: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.reset {
+	flex: none;
+	margin-block: calc(-1 * var(--semantic-dimension-space-padding-x-small));
+	margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-x-small));
+	color: var(--semantic-color-icon-secondary);
+}
