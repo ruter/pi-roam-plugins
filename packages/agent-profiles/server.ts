@@ -46,7 +46,7 @@ const admit: Admit<typeof SessionBindings, PiRoamPrincipal> = ({ session }, prin
 };
 
 /** Override kinds have at most one thing per depth. Never fall back past a nearer inaccessible list. */
-function nearest(given: ReturnType<typeof givesTo>, tick: "read" | "use") {
+function nearest(given: ReturnType<typeof givesTo>, tick: "read" | "use" | "edit") {
 	let nearest: ThingId | undefined;
 	let depth = Infinity;
 	for (const [thing, answer] of Object.entries(given.value)) {
@@ -136,14 +136,27 @@ export default defineFacet((host, facet) => {
 			const profiles = checked(input.profiles ?? defaultProfiles);
 			await Catalog.start(thing, { profiles, defaultId: defaultMain(profiles, input.defaultId)?.id ?? "" }, ctx);
 		},
-		implement: ({ thing, self }) => {
+		implement: ({ thing, workspace, caller, self }) => {
 			const catalog = Catalog.at(self, thing);
+			// A worker may only write through the nearest list in effect, even when a nearer list is not live in its
+			// holding (a loading/failed override must block the parent rather than fall back to it). Persons keep access
+			// to any list they may edit, as in Settings.
+			const workerAnswers = caller.kind === "agent" ? givesTo(self, workspace, caller) : undefined;
+			const checkWorkerNearest = () => {
+				if (
+					workerAnswers !== undefined &&
+					(nearest(workerAnswers, "use") !== thing || nearest(workerAnswers, "edit") !== thing)
+				)
+					refuse("serverAccess");
+			};
 			return {
 				profiles: () => self.derive([catalog.value], ([state]) => state.profiles),
 				defaultId: () => self.derive([catalog.value], ([state]) => state.defaultId),
 				setProfiles: ({ profiles, expected, defaultId, expectedDefaultId }, ctx) => {
+					checkWorkerNearest();
 					const next = checked(profiles);
 					return catalog.update((state) => {
+						checkWorkerNearest();
 						const current = state.profiles;
 						if (expectedDefaultId !== undefined && expectedDefaultId !== state.defaultId)
 							refuse("serverDefaultChanged");

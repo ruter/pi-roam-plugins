@@ -1,6 +1,6 @@
 {
 	"name": "ruter-agent-profiles",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Set role prompts, models, thinking levels and switching policies for conversations and subagents.",
 	"type": "module",
 	"license": "MIT",
