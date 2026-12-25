@@ -78,10 +78,10 @@
 
 | ID | 名称 | 适用范围 | 默认子 Agent 上下文 | 切换策略 | 子 Agent 工具 | 职责摘要 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `orchestrator` | **Orchestrator** | 仅主 Agent | —（`fresh`） | `prefer-fresh`（建议新对话） | 未限制（仅主 Agent） | 拆解任务、通过 `list`/`resolve` 与原生 `spawn` 委派、验收汇总，不直接修改文件；**不会**自动成为默认角色 |
-| `architect` | **Architect** | 主 / 子 | `fresh`（从空白开始） | `allow-switch`（允许切换） | 继承 | 梳理需求、约束、模块与接口设计，评估取舍与风险，不修改代码 |
-| `developer` | **Developer** | 主 / 子 | `fresh`（从空白开始） | `allow-switch`（允许切换） | 继承 | 阅读代码、做最小完整实现、补充测试并执行验证，汇报改动范围与风险 |
-| `reviewer` | **Code Reviewer** | 主 / 子 | `fresh`（从空白开始） | `prefer-fresh`（建议新对话） | 仅 `["read"]` | 独立审查实现与需求，按严重程度报告证据、位置、触发条件与修复建议 |
+| `orchestrator` | **Orchestrator** | 仅主 Agent | —（`fresh`） | `prefer-fresh`（建议新对话） | 未限制（仅主 Agent） | 拆解任务、按复杂度通过 `resolve` 与原生 `spawn` 分流委派、验收汇总，不直接修改文件；**不会**自动成为默认角色 |
+| `architect` | **Architect** | 主 / 子 | `fresh`（从空白开始） | `allow-switch`（允许切换） | 继承 | 梳理需求、设计模块与接口，输出确定性开发规格，并直接实现复杂、高不确定性或跨模块核心改动 |
+| `developer` | **Developer** | 主 / 子 | `fresh`（从空白开始） | `allow-switch`（允许切换） | 继承 | 执行规范清晰、方案确定的代码改动与测试，遇到歧义或超预期复杂度立即停手升级而非猜测 |
+| `reviewer` | **Code Reviewer** | 主 / 子 | `fresh`（从空白开始） | `prefer-fresh`（建议新对话） | `["read", "bash"]`（只读） | 独立审查实现与需求，不修改文件；按严重程度与问题归属报告证据、位置、触发条件、结论与修复建议 |
 
 ### 自定义角色字段与校验规则
 

@@ -78,10 +78,10 @@ All built-in preset names, descriptions, and role instructions are in English an
 
 | ID | Name | Scope | Default Subagent Context | Switching Policy | Subagent Tools | Summary |
 | --- | --- | --- | --- | --- | --- | --- |
-| `orchestrator` | **Orchestrator** | Main only | — (`fresh`) | `prefer-fresh` | Unrestricted (main-only) | Breaks down work, delegates via `list`/`resolve` + native `spawn`, verifies and reports without editing files; **never** auto-selected as default |
-| `architect` | **Architect** | Main / Sub | `fresh` | `allow-switch` | Inherit | Clarifies requirements, constraints, modules, and interfaces; evaluates trade-offs and risks without editing code |
-| `developer` | **Developer** | Main / Sub | `fresh` | `allow-switch` | Inherit | Reads code, makes minimal complete changes, adds tests, runs checks, and reports scope and risks |
-| `reviewer` | **Code Reviewer** | Main / Sub | `fresh` | `prefer-fresh` | `["read"]` only | Independently reviews code against requirements; reports severity, location, trigger, evidence, and fixes |
+| `orchestrator` | **Orchestrator** | Main only | — (`fresh`) | `prefer-fresh` | Unrestricted (main-only) | Breaks down work, routes tasks by complexity via `resolve` + native `spawn`, verifies and reports without editing files; **never** auto-selected as default |
+| `architect` | **Architect** | Main / Sub | `fresh` | `allow-switch` | Inherit | Designs modules and interfaces, writes deterministic specs for developers, and directly implements complex, ambiguous, or core cross-module changes |
+| `developer` | **Developer** | Main / Sub | `fresh` | `allow-switch` | Inherit | Executes deterministic, well-specified code changes and tests, and escalates ambiguity or unexpected complexity instead of guessing |
+| `reviewer` | **Code Reviewer** | Main / Sub | `fresh` | `prefer-fresh` | `["read", "bash"]` (read-only) | Independently reviews code against requirements; reports severity, defect category, location, trigger, verdict, and fixes without modifying files |
 
 ### Custom Profile Fields & Validation
 
