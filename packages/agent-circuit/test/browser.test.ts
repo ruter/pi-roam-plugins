@@ -180,6 +180,62 @@ test(
 			})()`);
 			assert.equal(wideFooter.columns, 2, "footer uses two columns at wide pane width");
 
+			const runChipInteriorCheck = (paneWidth: number) =>
+				b.evaluate<{ checked: number; overlaps: string[]; fontSizes: number[] }>(`(() => {
+					const pane = document.querySelector('[data-circuit-pane]');
+					pane.style.width = '${paneWidth}px';
+					pane.style.flex = '0 0 ${paneWidth}px';
+					return new Promise((resolve) => {
+						requestAnimationFrame(() => requestAnimationFrame(() => {
+							const overlaps = [];
+							const fontSizes = [];
+							let checked = 0;
+							const intersects = (a, c) => a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5;
+							for (const chip of pane.querySelectorAll('[data-chip]')) {
+								checked++;
+								if ((chip.textContent || '').includes('CORE_DIE')) overlaps.push('core-die-label');
+								const body = chip.querySelector('rect[class*="chipBody"]').getBoundingClientRect();
+								const die = chip.querySelector('rect[class*="dieBody"]').getBoundingClientRect();
+								const nameEl = chip.querySelector('[data-chip-name]');
+								const tokensEl = chip.querySelector('[data-chip-tokens]');
+								const statusEl = chip.querySelector('[data-chip-status]');
+								const name = nameEl.getBoundingClientRect();
+								const tokens = tokensEl.getBoundingClientRect();
+								const status = statusEl.getBoundingClientRect();
+								if (intersects(name, die)) overlaps.push('name/die');
+								if (intersects(die, status)) overlaps.push('die/status');
+								if (intersects(name, status)) overlaps.push('name/status');
+								if (intersects(name, tokens) || intersects(tokens, status)) overlaps.push('tokens/name-or-status');
+								if (tokens.left < die.left - 0.5 || tokens.right > die.right + 0.5 || tokens.top < die.top - 0.5 || tokens.bottom > die.bottom + 0.5) {
+									overlaps.push('die-token-outside-die');
+								}
+								if (tokens.top < body.top || status.bottom > body.bottom + 0.5) overlaps.push('text-outside-chip');
+								const value = tokensEl.textContent || '';
+								if (value.includes('TOKENS') || !/^(\\u2014|\\d+(\\.\\d+)?[KM]?)$/.test(value)) overlaps.push('bad-token-value:' + value);
+								if (!tokensEl.getAttribute('clip-path')) overlaps.push('missing-die-clip');
+								fontSizes.push(Number(tokensEl.getAttribute('font-size')));
+							}
+							resolve({ checked, overlaps, fontSizes });
+						}));
+					});
+				})()`);
+
+			// Subagent chip interior (T-code / name / central token die / status) never overlaps in real font metrics
+			// at both the narrow 300px pane and the wide 600px pane.
+			for (const paneWidth of [300, 600]) {
+				const chipInteriorCheck = await runChipInteriorCheck(paneWidth);
+				assert.ok(chipInteriorCheck.checked >= 1, `chips rendered at ${paneWidth}px pane`);
+				assert.deepEqual(
+					chipInteriorCheck.overlaps,
+					[],
+					`subagent text/die boxes never overlap in Chrome at ${paneWidth}px pane`,
+				);
+				assert.ok(
+					chipInteriorCheck.fontSizes.every((size) => size >= 9 && size <= 24),
+					`die token font sizes within bounds at ${paneWidth}px pane: ${chipInteriorCheck.fontSizes.join(", ")}`,
+				);
+			}
+
 			// Bus and branch flow overlays use dash animation on exact paths (no radius-less circles / offset-path).
 			const busDash = await b.evaluate<string>(
 				`getComputedStyle(document.querySelector('[data-pulse="bus"]')).strokeDasharray`,

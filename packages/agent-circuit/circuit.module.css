@@ -298,10 +298,34 @@
 }
 
 .dieLabel {
-	fill: rgba(140, 216, 245, 0.78);
-	font-size: 6px;
-	letter-spacing: 0.08em;
 	text-anchor: middle;
+	pointer-events: none;
+}
+
+.dieTokens {
+	fill: #e6fbff;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.03em;
+	paint-order: stroke;
+	stroke: rgba(9, 24, 43, 0.85);
+	stroke-width: 2px;
+	stroke-linejoin: round;
+	transition:
+		fill 160ms ease,
+		filter 160ms ease;
+}
+
+.chipGroup:hover .dieTokens,
+.chipGroup:focus-visible .dieTokens,
+.chipGroup[data-highlighted="true"] .dieTokens,
+.branchLit .dieTokens {
+	fill: #ffffff;
+	filter: drop-shadow(0 0 4px rgba(118, 220, 255, 0.7));
+}
+
+.chipGroup[data-dimmed="true"] .dieTokens {
+	fill: #d6f6ff;
 }
 
 .branch {
