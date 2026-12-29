@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ruter.agent-circuit",
+	"version": "0.1.0",
+	"title": "Agent Circuit",
+	"description": "Vertical circuit blueprint / PCB bus schematic visualizing the session's main agent, subagents, token usage, and live status.",
+	"icon": "memory",
+	"requires": ["pi.harness", "pi.sessions", "pi.transcript", "pi.subagents", "pi.commands"]
+}
