@@ -10,6 +10,7 @@ Detailed documentation—including features, installation guides, configuration,
 | --- | --- | --- |
 | [Conversation Navigation](packages/conversation-nav/) | `ruter.conversation-nav` | Timeline navigation, full conversation search, synced bookmarks and search history, and composer shortcuts with a synced prompt stash. |
 | [Agent Profiles](packages/agent-profiles/) | `ruter.agent-profiles` | Reusable role presets with role prompts, models, thinking levels, switching policies, per-conversation snapshots, and native subagent delegation. |
+| [Agent Circuit](packages/agent-circuit/) | `ruter.agent-circuit` | Vertical circuit blueprint / PCB bus schematic of a session main agent, subagents, token usage, and live status. |
 
 ## Development
 
