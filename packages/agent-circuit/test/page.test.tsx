@@ -29,10 +29,11 @@ import {
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { configure, fireEvent, waitFor } from "@testing-library/dom";
 import type { ReactNode } from "react";
-import { truncateLabel } from "../chip.tsx";
+import { chipInterior, dieGeometry, dieTokenBaseline, dieTokenFontSize, truncateLabel } from "../chip.tsx";
 import { CircuitCommands, CircuitHeaderButton, CircuitPane, OpenCircuit, StatePanel } from "../circuit-pane.tsx";
 import type { CircuitSnapshot } from "../contract.ts";
 import { SessionCircuitMetrics } from "../contract.ts";
+import { computeCircuitLayout } from "../layout.ts";
 import { formatTokens } from "../model.ts";
 import { CircuitPaneToken } from "../pane-token.ts";
 import webFacet from "../web.tsx";
@@ -250,19 +251,50 @@ test("rich session: registrations, schematic chips/ticks/tokens/totals, click/ho
 		const tick10 = document.querySelector('[data-bus-tick="10"]')!;
 		assert.equal(tick10.textContent, "[T3]");
 
-		// Formatted tokens, statuses and CORE_DIE geometry.
+		// Formatted tokens live as pure numerals inside each central die (never CORE_DIE or a header TOKENS line).
 		assert.ok(document.body.textContent?.includes("136.8K"));
 		assert.ok(document.body.textContent?.includes("14.2K"));
 		assert.ok(document.body.textContent?.includes("50K"));
-		assert.ok(document.body.textContent?.includes("CORE_DIE"));
+		const schematicText = document.querySelector("[data-schematic]")?.textContent ?? "";
+		assert.ok(!schematicText.includes("CORE_DIE"), "CORE_DIE label no longer rendered");
+		const dieTokenText = (key: string) =>
+			document.querySelector(`[data-chip="${key}"] [data-chip-tokens]`)?.textContent;
+		assert.equal(dieTokenText("10"), "136.8K");
+		assert.equal(dieTokenText("3"), "14.2K");
+		assert.equal(dieTokenText("11"), "0");
+		for (const el of document.querySelectorAll("[data-chip] [data-chip-tokens]")) {
+			assert.ok(!el.textContent?.includes("TOKENS"), "die token numeral has no TOKENS suffix");
+			assert.ok(el.getAttribute("clip-path"), "die token numeral carries an SVG clipPath");
+		}
 
 		// Visible chip labels (not just <title> tooltips) and true 45° / 90° micro-traces inside chips.
 		const chip10Text = chip10VisibleText("10");
 		assert.ok(chip10Text.includes("deep-research-agent"), chip10Text);
 		assert.ok(chip10Text.includes("136.8K"), chip10Text);
 		assert.ok(chip10Text.includes("RUNNING"), chip10Text);
-		assert.ok(chip10Text.includes("CORE_DIE"), chip10Text);
+		assert.ok(!chip10Text.includes("CORE_DIE"), chip10Text);
+		assert.ok(!chip10Text.includes("TOKENS"), chip10Text);
+		assert.ok(
+			document.querySelector('[data-chip="10"]')?.getAttribute("aria-label")?.includes("tokens"),
+			"aria-label retains token unit context",
+		);
+		assert.ok(document.querySelector('[data-chip="10"] title')?.textContent?.includes("136.8K TOKENS"));
+		const dieFont10 = Number(
+			document.querySelector('[data-chip="10"] [data-chip-tokens]')?.getAttribute("font-size"),
+		);
+		const dieFont3 = Number(document.querySelector('[data-chip="3"] [data-chip-tokens]')?.getAttribute("font-size"));
+		assert.ok(dieFont10 > dieFont3, `larger chip token font ${dieFont10} > smaller ${dieFont3}`);
 		assertMicroTraces45("10");
+		// Session-relative sizing: 136.8K agent renders a visibly larger IC package than 14.2K agent.
+		const chipBodySize = (key: string) => {
+			const body = document.querySelector(`[data-chip="${key}"] rect[class*="chipBody"]`);
+			assert.ok(body);
+			return { width: Number(body.getAttribute("width")), height: Number(body.getAttribute("height")) };
+		};
+		const bigChip = chipBodySize("10");
+		const smallChip = chipBodySize("3");
+		assert.ok(bigChip.width > smallChip.width * 1.3, `width ${bigChip.width} vs ${smallChip.width}`);
+		assert.ok(bigChip.height > smallChip.height * 1.4, `height ${bigChip.height} vs ${smallChip.height}`);
 		assert.equal(truncateLabel("🚀🚀🚀abc", 2), "🚀…");
 		assert.equal(
 			/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(truncateLabel("👩‍🚀abc", 2)),
@@ -391,7 +423,7 @@ test("rich session: registrations, schematic chips/ticks/tokens/totals, click/ho
 				{ conversation: "11" as ConversationKey, tokens: 0, spawnTime: epochOf(6) },
 			],
 		});
-		await waitFor(() => assert.ok(document.body.textContent?.includes("1.25M")));
+		await waitFor(() => assert.equal(dieTokenText("10"), "1.25M"));
 		assert.equal(
 			document.querySelector('[data-chip="10"]'),
 			chipNodeBefore,
@@ -592,6 +624,250 @@ test("metrics failure after/with ready agentHold keeps topology and shows banner
 	} finally {
 		await unavailPage.page.close(ctx);
 	}
+});
+
+test("subagent central die renders pure token values and token-scaled numeral sizes", async () => {
+	const metrics = standInValue<CircuitSnapshot | null>({
+		main: ROOT_MAIN,
+		rows: [
+			{ conversation: ROOT_MAIN, tokens: 90_000, spawnTime: epochOf(1) },
+			{ conversation: "2" as ConversationKey, tokens: 842, spawnTime: epochOf(2) },
+			{ conversation: "3" as ConversationKey, tokens: 4_190_000, spawnTime: epochOf(3) },
+			{ conversation: "4" as ConversationKey, tokens: 500_000, spawnTime: epochOf(4) },
+			{ conversation: "5" as ConversationKey, tokens: 136_800, spawnTime: epochOf(5) },
+			// conversation "6" intentionally has no metrics row -> unknown token count (—).
+		],
+	});
+	const active = [
+		sub("2", "tiny-worker"),
+		sub("3", "mega-worker"),
+		sub("4", "mid-worker-a"),
+		sub("5", "mid-worker-b"),
+		sub("6", "unknown-worker"),
+	];
+	const { page } = await openPageWith({
+		agent: {
+			main: ROOT_MAIN,
+			conversations: active.map((s) => info(String(s.conversation))),
+			subagents: active,
+			archived: [],
+		},
+		metrics,
+	});
+	try {
+		renderPane(page, () => {});
+		await waitForSchematic();
+		const dieText = (key: string) => {
+			const el = document.querySelector(`[data-chip="${key}"] [data-chip-tokens]`);
+			assert.ok(el, `die token element for chip ${key}`);
+			return el;
+		};
+		assert.equal(dieText("2").textContent, "842");
+		assert.equal(dieText("3").textContent, "4.19M");
+		assert.equal(dieText("4").textContent, "500K");
+		assert.equal(dieText("5").textContent, "136.8K");
+		assert.equal(dieText("6").textContent, "—");
+		const fontOf = (key: string) => Number(dieText(key).getAttribute("font-size"));
+		assert.ok(
+			fontOf("3") > fontOf("4") && fontOf("4") > fontOf("5") && fontOf("5") > fontOf("2"),
+			`die font sizes scale with token usage: 4.19M=${fontOf("3")}, 500K=${fontOf("4")}, 136.8K=${fontOf("5")}, 842=${fontOf("2")}`,
+		);
+		for (const key of ["2", "3", "4", "5", "6"]) {
+			assert.ok(!chip10VisibleText(key).includes("CORE_DIE"));
+			assert.ok(!chip10VisibleText(key).includes("TOKENS"));
+			assert.ok(dieText(key).closest(`[data-chip="${key}"]`) !== null);
+		}
+		assert.deepEqual(page.errors, []);
+	} finally {
+		await page.close(ctx);
+	}
+});
+
+test("chip interior and central token die geometry have zero text/die overlap from 84×74 through 228×200", () => {
+	const glyphBox = (baseline: number, fontSize: number) => ({
+		top: baseline - fontSize,
+		bottom: baseline + fontSize * 0.25,
+	});
+	const boxesOverlap = (a: { top: number; bottom: number }, b: { top: number; bottom: number }) =>
+		a.top < b.bottom - 1e-9 && b.top < a.bottom - 1e-9;
+
+	let minChipTraceCount = 0;
+	let largeChipTraceCount = 0;
+	let minChipDieFont = 0;
+	let midChipDieFont = 0;
+	let largeChipDieFont = 0;
+	for (const width of [84, 88, 100, 120, 130, 140, 164, 189, 200, 228]) {
+		let prevDieArea = -1;
+		for (let height = 74; height <= 200; height += 1) {
+			const rect = { x: 10, y: 20, width, height };
+			const interior = chipInterior(rect);
+			const { die, traces, vias } = dieGeometry(rect);
+
+			assert.ok(die.height >= 16, `die height ${die.height} at ${width}x${height}`);
+			const dieArea = die.width * die.height;
+			assert.ok(dieArea >= prevDieArea - 1e-6, `die area shrank at ${width}x${height}`);
+			prevDieArea = dieArea;
+
+			const title = glyphBox(interior.titleY, interior.titleFont);
+			const name = glyphBox(interior.nameY, interior.nameFont);
+			const status = glyphBox(interior.bottomTextY, interior.statusFont);
+			const tokenFont = dieTokenFontSize(die, "136.8K");
+			const dieToken = glyphBox(dieTokenBaseline(die, tokenFont), tokenFont);
+
+			assert.equal(boxesOverlap(title, name), false, `title/name overlap at ${width}x${height}`);
+			assert.equal(boxesOverlap(name, status), false, `name/status overlap at ${width}x${height}`);
+			assert.equal(boxesOverlap(name, dieToken), false, `name/dieTokens overlap at ${width}x${height}`);
+			assert.equal(boxesOverlap(dieToken, status), false, `dieTokens/status overlap at ${width}x${height}`);
+
+			// Name glyph box fits its clip rect; die token glyph box fits both die bounds and width budget.
+			assert.ok(
+				name.top >= interior.nameClip.y - 1e-6 &&
+					name.bottom <= interior.nameClip.y + interior.nameClip.height + 1e-6,
+				"name clip contains glyph",
+			);
+			assert.ok(interior.nameClip.y >= rect.y + 3);
+			assert.ok(
+				dieToken.top >= die.y + 1e-6 && dieToken.bottom <= die.y + die.height - 1e-6,
+				`die token glyph vertically inside die at ${width}x${height}`,
+			);
+			assert.ok(tokenFont * 6 * 0.68 <= die.width - 6 + 1e-6, "die token width budget fits inside die");
+			// Even a 7–8 char numeral never exceeds die width once the width cap engages.
+			for (const sample of ["4.19M", "12.34M", "—", "842"]) {
+				const f = dieTokenFontSize(die, sample);
+				const b = glyphBox(dieTokenBaseline(die, f), f);
+				assert.ok(b.top >= die.y - 1e-6 && b.bottom <= die.y + die.height + 1e-6);
+				assert.ok(f * sample.length * 0.68 <= die.width + 1e-6, `width cap holds for ${sample}`);
+			}
+			assert.ok(status.bottom <= rect.y + height - 2, `status stays above bottom border at ${width}x${height}`);
+			// LED halo stays below inner top border and above name glyphs.
+			assert.ok(interior.ledY - interior.ledRadius >= rect.y + 3);
+			assert.ok(interior.ledY + interior.ledRadius < name.top, `LED clear of name at ${width}x${height}`);
+
+			// Die body sits strictly between name text and status text.
+			assert.ok(die.y >= name.bottom, `die top below name at ${width}x${height}`);
+			assert.ok(die.y + die.height < status.top, `die bottom above status at ${width}x${height}`);
+
+			// Every micro-trace vertex and via stays inside the chip body and clear of text bands.
+			const dieBandTop = name.bottom;
+			const dieBandBottom = status.top;
+			assert.ok(die.y + die.height <= dieBandBottom - 3);
+			for (const trace of traces) {
+				const nums = trace.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+				for (let i = 0; i + 1 < nums.length; i += 2) {
+					const x = nums[i]!;
+					const y = nums[i + 1]!;
+					assert.ok(x >= rect.x + 3 && x <= rect.x + rect.width - 3, `trace x inside chip: ${trace}`);
+					assert.ok(y > dieBandTop && y < dieBandBottom, `trace y clear of text at ${width}x${height}`);
+					if (i >= 2) {
+						const dx = Math.abs(x - nums[i - 2]!);
+						const dy = Math.abs(y - nums[i - 1]!);
+						const ok = (dx === 0 && dy > 0) || (dy === 0 && dx > 0) || Math.abs(dx - dy) < 0.011;
+						assert.ok(ok, `trace segment 45/90: ${trace} (${dx},${dy})`);
+					}
+				}
+			}
+			for (const via of vias) {
+				assert.ok(via.y - 1 > dieBandTop && via.y + 1 < dieBandBottom, `via clear of text at ${width}x${height}`);
+			}
+
+			if (width === 84 && height === 74) {
+				minChipTraceCount = traces.length;
+				minChipDieFont = tokenFont;
+			}
+			if (width === 130 && height === 120) midChipDieFont = tokenFont;
+			if (width === 228 && height === 200) {
+				largeChipTraceCount = traces.length;
+				largeChipDieFont = tokenFont;
+			}
+		}
+	}
+	assert.ok(
+		largeChipTraceCount > minChipTraceCount * 1.5,
+		`larger die gets richer fanout: ${minChipTraceCount} -> ${largeChipTraceCount}`,
+	);
+	assert.ok(
+		minChipDieFont >= 10 &&
+			minChipDieFont < midChipDieFont &&
+			midChipDieFont < largeChipDieFont &&
+			largeChipDieFont >= 20 &&
+			largeChipDieFont <= 24,
+		`die token font scales small/medium/large: ${minChipDieFont} / ${midChipDieFont} / ${largeChipDieFont}`,
+	);
+});
+
+test("die width and token font size are continuous and non-decreasing across chip width 84..228 (129 -> 130)", () => {
+	let prevDieW = -1;
+	let prevFont = -1;
+	for (let width = 84; width <= 228; width++) {
+		// Sweep fixed height and proportional chip size (both cross the legacy 129 -> 130 compact boundary).
+		const proportionalHeight = 74 + ((width - 84) * (200 - 74)) / (228 - 84);
+		for (const height of [120, proportionalHeight]) {
+			const { die } = dieGeometry({ x: 10, y: 20, width, height });
+			const font = dieTokenFontSize(die, "136.8K");
+			if (height === 120) {
+				assert.ok(
+					die.width >= prevDieW - 1e-9,
+					`die.width shrank at width ${width - 1} -> ${width}: ${prevDieW} -> ${die.width}`,
+				);
+				assert.ok(
+					font >= prevFont - 1e-9,
+					`dieTokenFontSize shrank at width ${width - 1} -> ${width}: ${prevFont} -> ${font}`,
+				);
+				prevDieW = die.width;
+				prevFont = font;
+			}
+			if (width === 129 || width === 130) {
+				assert.ok(die.width > 0 && font >= 6);
+			}
+		}
+	}
+	const at129 = dieGeometry({ x: 0, y: 0, width: 129, height: 120 }).die;
+	const at130 = dieGeometry({ x: 0, y: 0, width: 130, height: 120 }).die;
+	assert.ok(at130.width >= at129.width, `129 -> 130 die width never drops: ${at129.width} -> ${at130.width}`);
+	assert.ok(
+		dieTokenFontSize(at130, "136.8K") >= dieTokenFontSize(at129, "136.8K"),
+		"129 -> 130 token font size never drops",
+	);
+});
+
+test("token font size has no length inversion between 100K and 136.8K on a 280px layout", () => {
+	const nodes = [100_000, 136_800].map((tokens, i) => ({
+		id: `s:${i + 2}`,
+		sessionId: SESSION,
+		conversation: String(i + 2) as ConversationKey,
+		role: "subagent" as const,
+		name: `worker-${i + 1}`,
+		spawnTime: 1_700_000_000_000 + i,
+		tokens,
+		status: "ok" as const,
+		stopped: false,
+		archived: false,
+		forked: false,
+		model: "test-model",
+		ordinal: i + 1,
+	}));
+	const layout = computeCircuitLayout({ width: 280, subagents: nodes });
+	const [p100K, p136K] = layout.placements;
+	assert.ok(p100K && p136K);
+	const die100K = dieGeometry(p100K.rect).die;
+	const die136K = dieGeometry(p136K.rect).die;
+	const font100K = dieTokenFontSize(die100K, formatTokens(100_000));
+	const font136K = dieTokenFontSize(die136K, formatTokens(136_800));
+	assert.equal(formatTokens(100_000), "100K");
+	assert.equal(formatTokens(136_800), "136.8K");
+	assert.ok(font136K >= font100K, `larger 136.8K chip font ${font136K} >= smaller 100K chip font ${font100K}`);
+
+	// Even on an identical die, 1–6 char strings share one curve and 7+ char strings shrink gracefully.
+	const largeDie = dieGeometry({ x: 0, y: 0, width: 228, height: 200 }).die;
+	const f100K = dieTokenFontSize(largeDie, "100K");
+	assert.equal(dieTokenFontSize(largeDie, "136.8K"), f100K);
+	assert.equal(dieTokenFontSize(largeDie, "842"), f100K);
+	assert.equal(dieTokenFontSize(largeDie, "99.9K"), f100K);
+	const longFont = dieTokenFontSize(largeDie, "123.45M");
+	assert.ok(longFont <= f100K);
+	assert.ok(longFont * 7 * 0.68 <= largeDie.width - 6 + 1e-6, "7-char value still fits inside die width budget");
+	const narrowDie = { x: 0, y: 0, width: 55, height: 80 };
+	assert.ok(dieTokenFontSize(narrowDie, "123.45M") < dieTokenFontSize(narrowDie, "100K"));
 });
 
 function chip10VisibleText(conversation: string): string {

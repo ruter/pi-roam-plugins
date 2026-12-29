@@ -4,18 +4,19 @@ export type Point = { readonly x: number; readonly y: number };
 export type Rect = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 export type Segment = { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number };
 
-/** Area law factor K: unclamped area = K * sqrt(tokens). */
-export const CHIP_AREA_FACTOR = 100;
-export const CHIP_ASPECT = 1.5;
+export const CHIP_ASPECT = 1.26;
 /** Reference bounds for `chipAreaForTokens` when called without container-specific bounds. */
-export const MIN_CHIP_AREA = 8_800;
-export const MAX_CHIP_AREA = 41_800;
+export const MIN_CHIP_AREA = 6_216;
+export const MAX_CHIP_AREA = 45_600;
 
 /** Package bounds for narrow sidebars through wide panes. */
-export const MIN_CHIP_W = 88;
-export const MIN_CHIP_H = 100;
-export const MAX_CHIP_W = 220;
-export const MAX_CHIP_H = 190;
+export const MIN_CHIP_W = 84;
+export const MIN_CHIP_H = 74;
+export const MAX_CHIP_W = 228;
+export const MAX_CHIP_H = 200;
+
+/** Token scale at which a single lone subagent reaches `maxArea` in the absolute fallback. */
+const SINGLE_AGENT_FULL_TOKENS = 500_000;
 
 export const MAX_CONTENT_WIDTH = 720;
 export const MIN_CONTENT_WIDTH = 248;
@@ -27,7 +28,7 @@ function clamp(min: number, value: number, max: number): number {
 export type ChipPlacement = {
 	readonly node: AgentNode;
 	readonly side: "left" | "right";
-	/** Unscaled target area from the fixed sqrt(tokens) law within container bounds. */
+	/** Unscaled target area from the session-relative sqrt(tokens) law within container bounds. */
 	readonly area: number;
 	readonly rect: Rect;
 	readonly inputPin: Point;
@@ -67,15 +68,30 @@ export type CircuitLayout = {
 	readonly crosshairs: readonly Point[];
 	readonly emptyNote?: { readonly x: number; readonly y: number; readonly kind: "empty" | "allArchived" };
 };
-
-/** Area ∝ sqrt(tokens), clamped to `[minArea, maxArea]`. Pure and independent of other chips. */
+/**
+ * Chip area law (area ∝ sqrt(tokens), clamped to `[minArea, maxArea]`).
+ *
+ * - When `maxTokens` (the session maximum positive token count) is `> 0`, anchors `sqrt(maxTokens)`
+ *   to `maxArea`: `area = clamp(minArea, maxArea * sqrt(tokens) / sqrt(maxTokens), maxArea)`. This keeps
+ *   relative sizes crisp at every scale (1K–50K lightweight sessions and 100K–5M+ heavy sessions)
+ *   without saturating `maxArea`, and preserves the exact `√Tokens` ratio between unclamped chips.
+ * - When `maxTokens === 0` (all tokens are `0` or unknown), returns `minArea`.
+ * - When `maxTokens` is omitted (e.g. a single-subagent session), uses a smooth absolute curve so a
+ *   lone tiny subagent renders compactly instead of inflating to full `maxArea`.
+ */
 export function chipAreaForTokens(
 	tokens: number | null,
 	minArea: number = MIN_CHIP_AREA,
 	maxArea: number = MAX_CHIP_AREA,
+	maxTokens?: number,
 ): number {
 	const root = Math.sqrt(Math.max(0, tokens ?? 0));
-	return clamp(minArea, CHIP_AREA_FACTOR * root, maxArea);
+	if (maxTokens !== undefined) {
+		if (maxTokens <= 0 || !Number.isFinite(maxTokens)) return minArea;
+		return clamp(minArea, (maxArea * root) / Math.sqrt(maxTokens), maxArea);
+	}
+	const fraction = Math.min(1, root / Math.sqrt(SINGLE_AGENT_FULL_TOKENS));
+	return clamp(minArea, minArea + (maxArea - minArea) * fraction, maxArea);
 }
 
 export function pointsToPath(points: readonly Point[]): string {
@@ -105,7 +121,8 @@ function r0(value: number): number {
 /**
  * Lays out the vertical double-rail main bus, centered `MAIN` package, alternating subagent IC packages on left and
  * right, their 45°/90° spawn and return traces, and the `[Tn]` bus junction ticks on the opposite side.
- * Chip area depends only on the chip's own tokens and the container width — never on other chips.
+ * For 2+ subagents, chip area is session-relative (`sqrt(tokens)` normalized to the largest visible subagent's
+ * tokens and clamped to container bounds); a lone subagent uses a smooth absolute curve.
  */
 export function computeCircuitLayout(options: {
 	readonly width: number;
@@ -137,13 +154,21 @@ export function computeCircuitLayout(options: {
 
 	const rowGap = 38;
 
+	let maxTokens = 0;
+	for (const node of options.subagents) {
+		if (node.tokens !== null && Number.isFinite(node.tokens) && node.tokens > maxTokens) {
+			maxTokens = node.tokens;
+		}
+	}
+	const sessionMaxTokens = options.subagents.length === 1 ? undefined : maxTokens;
+
 	const placements: ChipPlacement[] = [];
 	let previousBottom = 0;
 
 	options.subagents.forEach((node, index) => {
 		const side: "left" | "right" = index % 2 === 0 ? "left" : "right";
 		const dir = side === "right" ? 1 : -1;
-		const area = chipAreaForTokens(node.tokens, minArea, maxArea);
+		const area = chipAreaForTokens(node.tokens, minArea, maxArea, sessionMaxTokens);
 		// Keep both width and height within [minW..maxW] x [minH..maxH] while area stays exact.
 		// Round width and height independently from the unrounded rawW: rawW and area/rawW both grow
 		// monotonically with area, so rounded chipW * chipH never inverts at a chipW rounding step.
